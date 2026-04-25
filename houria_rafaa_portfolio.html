@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Houria Rafaa — Odoo Developer</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&display=swap" rel="stylesheet"/>
+<style>
+/* ── CSS Variables ── */
+:root{
+  --indigo:#3d2fa9;
+  --indigo-light:#6c5ce7;
+  --pink:#f0006e;
+  --cyan:#00e5ff;
+  --amber:#ffbe00;
+  --bg:#07070f;
+  --bg2:#0d0d1a;
+  --bg3:#13132a;
+  --surface:#181830;
+  --surface2:#1f1f40;
+  --border:rgba(108,92,231,.18);
+  --text:#e8e8f0;
+  --muted:#8585aa;
+  --font-head:'Syne',sans-serif;
+  --font-body:'DM Sans',sans-serif;
+  --radius:14px;
+  --glow-pink:0 0 30px rgba(240,0,110,.35);
+  --glow-cyan:0 0 30px rgba(0,229,255,.3);
+  --glow-indigo:0 0 30px rgba(108,92,231,.4);
+}
+
+/* ── Reset & Base ── */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{
+  font-family:var(--font-body);
+  background:var(--bg);
+  color:var(--text);
+  overflow-x:hidden;
+  cursor:none;
+  min-height:100vh;
+}
+::selection{background:var(--indigo-light);color:#fff}
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar{width:6px}
+::-webkit-scrollbar-track{background:var(--bg2)}
+::-webkit-scrollbar-thumb{background:linear-gradient(180deg,var(--pink),var(--indigo-light));border-radius:3px}
+
+/* ── Noise Texture ── */
+body::before{
+  content:'';
+  position:fixed;
+  inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events:none;
+  z-index:0;
+  opacity:.5;
+}
+
+/* ── Custom Cursor ── */
+#cursor-dot{
+  position:fixed;width:8px;height:8px;background:var(--cyan);border-radius:50%;
+  pointer-events:none;z-index:9999;transform:translate(-50%,-50%);
+  box-shadow:0 0 12px var(--cyan),0 0 24px var(--cyan);
+  transition:transform .1s,background .2s;
+}
+#cursor-ring{
+  position:fixed;width:36px;height:36px;border:2px solid rgba(240,0,110,.7);border-radius:50%;
+  pointer-events:none;z-index:9998;transform:translate(-50%,-50%);
+  transition:left .12s ease,top .12s ease,width .2s,height .2s,border-color .2s;
+}
+body:hover #cursor-dot{opacity:1}
+
+/* ── Canvas ── */
+#particle-canvas{position:fixed;inset:0;z-index:0;pointer-events:none}
+
+/* ── Loading Screen ── */
+#loader{
+  position:fixed;inset:0;background:var(--bg);z-index:99999;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;
+  transition:opacity .6s ease,visibility .6s ease;
+}
+#loader.hide{opacity:0;visibility:hidden}
+.loader-initials{
+  font-family:var(--font-head);font-size:clamp(72px,12vw,120px);font-weight:800;
+  background:linear-gradient(135deg,var(--pink),var(--indigo-light),var(--cyan));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:pulse-scale 1.2s ease-in-out infinite;
+}
+@keyframes pulse-scale{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.loader-bar-wrap{width:260px;height:4px;background:rgba(255,255,255,.08);border-radius:2px;overflow:hidden}
+.loader-bar{height:100%;width:0;border-radius:2px;background:linear-gradient(90deg,var(--pink),var(--indigo-light),var(--cyan));animation:load-bar 1.8s cubic-bezier(.4,0,.2,1) forwards}
+@keyframes load-bar{to{width:100%}}
+.loader-text{font-family:var(--font-body);font-size:13px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}
+
+/* ── Navbar ── */
+#navbar{
+  position:fixed;top:0;left:0;right:0;z-index:1000;
+  padding:0 clamp(20px,5vw,80px);height:72px;
+  display:flex;align-items:center;justify-content:space-between;
+  background:rgba(7,7,15,.6);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--border);
+  transform:translateY(-100%);animation:nav-drop .6s .8s cubic-bezier(.4,0,.2,1) forwards;
+}
+@keyframes nav-drop{to{transform:translateY(0)}}
+.nav-logo{
+  font-family:var(--font-head);font-size:22px;font-weight:800;
+  background:linear-gradient(135deg,var(--cyan),var(--indigo-light));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  text-decoration:none;
+}
+.nav-links{display:flex;gap:36px;list-style:none}
+.nav-links a{
+  font-family:var(--font-body);font-size:14px;font-weight:500;
+  color:var(--muted);text-decoration:none;position:relative;
+  transition:color .2s;padding-bottom:4px;
+}
+.nav-links a::after{
+  content:'';position:absolute;bottom:0;left:0;width:0;height:2px;
+  background:linear-gradient(90deg,var(--pink),var(--cyan));
+  transition:width .3s;border-radius:1px;
+}
+.nav-links a:hover{color:var(--text)}
+.nav-links a:hover::after{width:100%}
+.nav-hamburger{display:none;flex-direction:column;gap:5px;cursor:pointer;padding:4px}
+.nav-hamburger span{display:block;width:24px;height:2px;background:var(--text);border-radius:1px;transition:.3s}
+
+/* ── Section Base ── */
+section{position:relative;z-index:1;padding:100px clamp(20px,5vw,80px)}
+.section-label{
+  font-family:var(--font-body);font-size:12px;font-weight:600;letter-spacing:.18em;
+  text-transform:uppercase;color:var(--cyan);margin-bottom:12px;
+}
+.section-title{
+  font-family:var(--font-head);font-size:clamp(32px,5vw,52px);font-weight:800;
+  line-height:1.1;margin-bottom:16px;
+}
+.section-sub{color:var(--muted);font-size:16px;max-width:520px;line-height:1.7}
+
+/* ── Reveal Animations ── */
+.reveal{opacity:0;transform:translateY(40px);transition:opacity .7s ease,transform .7s ease}
+.reveal.visible{opacity:1;transform:none}
+.reveal-left{opacity:0;transform:translateX(-50px);transition:opacity .7s ease,transform .7s ease}
+.reveal-left.visible{opacity:1;transform:none}
+.reveal-right{opacity:0;transform:translateX(50px);transition:opacity .7s ease,transform .7s ease}
+.reveal-right.visible{opacity:1;transform:none}
+
+/* ── Hero ── */
+#hero{
+  min-height:100vh;display:grid;grid-template-columns:1fr 1fr;
+  align-items:center;gap:60px;padding-top:120px;
+}
+.hero-left{display:flex;flex-direction:column;gap:24px}
+.availability-tag{
+  display:inline-flex;align-items:center;gap:8px;
+  padding:8px 16px;border-radius:999px;
+  border:1px solid rgba(0,229,255,.25);
+  background:rgba(0,229,255,.06);
+  font-size:13px;color:var(--cyan);width:fit-content;
+  animation:fade-up .7s 1.4s both;
+}
+.availability-dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);animation:blink 1.4s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.2}}
+@keyframes fade-up{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:none}}
+.hero-name{
+  font-family:var(--font-head);font-size:clamp(48px,7vw,88px);font-weight:800;line-height:1;
+  background:linear-gradient(135deg,#fff 0%,var(--pink) 30%,var(--indigo-light) 60%,var(--cyan) 100%);
+  background-size:300% 300%;
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  animation:shimmer 4s ease infinite,fade-up .8s 1.5s both;
+}
+@keyframes shimmer{0%{background-position:0% 50%}50%{background-position:100% 50%}100%{background-position:0% 50%}}
+.hero-title{
+  font-family:var(--font-body);font-size:clamp(16px,2vw,22px);font-weight:400;
+  color:var(--muted);animation:fade-up .8s 1.6s both;
+}
+.hero-desc{
+  font-size:15px;color:var(--muted);line-height:1.8;max-width:480px;
+  animation:fade-up .8s 1.7s both;
+}
+.hero-cta{display:flex;gap:16px;flex-wrap:wrap;animation:fade-up .8s 1.8s both}
+.btn-primary{
+  padding:14px 32px;border-radius:999px;font-family:var(--font-body);font-size:15px;font-weight:600;
+  background:linear-gradient(135deg,var(--pink),var(--indigo-light));color:#fff;
+  border:none;cursor:pointer;text-decoration:none;display:inline-block;
+  transition:transform .2s,box-shadow .2s;
+}
+.btn-primary:hover{transform:translateY(-2px);box-shadow:var(--glow-pink)}
+.btn-outline{
+  padding:14px 32px;border-radius:999px;font-family:var(--font-body);font-size:15px;font-weight:600;
+  background:transparent;color:var(--text);border:1px solid var(--border);
+  cursor:pointer;text-decoration:none;display:inline-block;
+  transition:transform .2s,border-color .2s,box-shadow .2s;
+}
+.btn-outline:hover{transform:translateY(-2px);border-color:var(--cyan);box-shadow:var(--glow-cyan)}
+
+/* ── Hero 3D Card ── */
+.hero-right{display:flex;justify-content:center;align-items:center;position:relative;animation:fade-up .8s 1.6s both}
+.card-orb{
+  position:absolute;width:280px;height:280px;border-radius:50%;
+  background:radial-gradient(circle,rgba(108,92,231,.3),transparent 70%);
+  animation:orb-pulse 4s ease infinite;
+}
+@keyframes orb-pulse{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.15);opacity:1}}
+.card-ring{
+  position:absolute;width:320px;height:320px;border-radius:50%;
+  border:2px dashed rgba(0,229,255,.3);
+  animation:spin 18s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.hero-card{
+  position:relative;width:280px;padding:36px 30px;
+  background:var(--surface);border:1px solid var(--border);border-radius:24px;
+  display:flex;flex-direction:column;align-items:center;gap:20px;
+  box-shadow:0 24px 80px rgba(0,0,0,.5),var(--glow-indigo);
+  animation:float 5s ease-in-out infinite;
+  transform-style:preserve-3d;
+}
+@keyframes float{0%,100%{transform:translateY(0) rotateY(0deg)}25%{transform:translateY(-8px) rotateY(4deg)}50%{transform:translateY(-14px) rotateY(0deg)}75%{transform:translateY(-8px) rotateY(-4deg)}}
+.card-avatar{
+  width:80px;height:80px;border-radius:50%;
+  background:linear-gradient(135deg,var(--pink),var(--indigo-light));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-head);font-size:28px;font-weight:800;color:#fff;
+  box-shadow:var(--glow-pink);
+}
+.card-name{font-family:var(--font-head);font-size:20px;font-weight:700;text-align:center}
+.card-role{font-size:13px;color:var(--cyan);text-align:center;font-weight:500}
+.card-stats{width:100%;display:flex;flex-direction:column;gap:12px;margin-top:4px}
+.stat-row{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 14px;background:var(--bg3);border-radius:10px;border:1px solid var(--border);
+}
+.stat-label{font-size:12px;color:var(--muted)}
+.stat-value{font-family:var(--font-head);font-size:16px;font-weight:700;color:var(--amber)}
+
+/* ── Marquee ── */
+.marquee-section{
+  position:relative;z-index:1;padding:30px 0;overflow:hidden;
+  border-top:1px solid var(--border);border-bottom:1px solid var(--border);
+  background:rgba(13,13,26,.5);
+}
+.marquee-track{display:flex;gap:60px;white-space:nowrap;animation:marquee 25s linear infinite;width:max-content}
+.marquee-track:hover{animation-play-state:paused}
+.marquee-item{
+  display:inline-flex;align-items:center;gap:10px;
+  font-family:var(--font-head);font-size:15px;font-weight:600;color:var(--muted);
+}
+.marquee-item span{color:var(--pink);font-size:18px}
+@keyframes marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+
+/* ── Skills ── */
+#skills{background:var(--bg2)}
+.skills-grid{display:grid;grid-template-columns:1fr 1fr;gap:48px;margin-top:60px}
+.skills-bars{display:flex;flex-direction:column;gap:22px}
+.skill-item{}
+.skill-header{display:flex;justify-content:space-between;margin-bottom:8px}
+.skill-name{font-size:14px;font-weight:600;color:var(--text)}
+.skill-pct{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.skill-track{height:8px;background:rgba(255,255,255,.06);border-radius:4px;overflow:hidden}
+.skill-fill{
+  height:100%;width:0;border-radius:4px;
+  background:linear-gradient(90deg,var(--indigo-light),var(--pink));
+  position:relative;transition:width 1.2s cubic-bezier(.4,0,.2,1);
+}
+.skill-fill::after{
+  content:'';position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent,rgba(255,255,255,.4),transparent);
+  transform:translateX(-100%);
+}
+.skill-fill.shimmer::after{animation:skill-shimmer .8s ease .2s forwards}
+@keyframes skill-shimmer{to{transform:translateX(200%)}}
+.chip-cloud{display:flex;flex-wrap:wrap;gap:10px;align-content:flex-start}
+.tech-chip{
+  padding:8px 16px;border-radius:999px;font-size:13px;font-weight:500;
+  border:1px solid var(--border);background:var(--surface);color:var(--text);
+  transition:transform .25s,box-shadow .25s,border-color .25s;cursor:default;
+}
+.tech-chip:hover{transform:translateY(-4px);border-color:var(--cyan);box-shadow:var(--glow-cyan)}
+
+/* ── Experience ── */
+#experience{background:var(--bg)}
+.timeline{position:relative;margin-top:60px;padding-left:32px}
+.timeline::before{
+  content:'';position:absolute;left:0;top:0;bottom:0;width:3px;
+  background:linear-gradient(180deg,var(--pink),var(--indigo-light),var(--cyan),var(--amber));
+  border-radius:2px;animation:timeline-grow 1.5s ease both;
+}
+@keyframes timeline-grow{from{transform:scaleY(0);transform-origin:top}to{transform:scaleY(1)}}
+.job-card{
+  position:relative;margin-bottom:36px;padding:28px 30px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  transition:transform .3s,box-shadow .3s;
+}
+.job-card::before{
+  content:'';position:absolute;left:-40px;top:32px;width:14px;height:14px;
+  border-radius:50%;background:var(--pink);border:3px solid var(--bg);
+  box-shadow:0 0 12px var(--pink);
+}
+.job-card:hover{transform:translateX(6px);box-shadow:var(--glow-indigo)}
+.job-head{display:flex;justify-content:space-between;align-items:flex-start;flex-wrap:wrap;gap:10px}
+.job-title{font-family:var(--font-head);font-size:20px;font-weight:700;color:var(--text)}
+.job-dates{font-size:13px;color:var(--cyan);white-space:nowrap}
+.job-company{font-size:15px;font-weight:600;color:var(--pink);margin:4px 0}
+.job-location{font-size:13px;color:var(--muted);margin-bottom:14px}
+.job-desc{font-size:14px;color:var(--muted);line-height:1.8;margin-bottom:16px}
+.job-chips{display:flex;flex-wrap:wrap;gap:8px}
+.job-chip{
+  padding:4px 12px;border-radius:999px;font-size:12px;font-weight:600;
+  background:rgba(108,92,231,.15);border:1px solid rgba(108,92,231,.3);color:var(--indigo-light);
+}
+
+/* ── Projects ── */
+#projects{background:var(--bg2)}
+.projects-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:60px}
+.proj-card{
+  padding:28px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  position:relative;overflow:hidden;transition:transform .3s,box-shadow .3s;
+  display:flex;flex-direction:column;gap:14px;
+}
+.proj-card::before{
+  content:'';position:absolute;top:0;left:-100%;width:100%;height:3px;
+  background:linear-gradient(90deg,var(--pink),var(--cyan),var(--amber));
+  transition:left .4s ease;
+}
+.proj-card:hover::before{left:0}
+.proj-card:hover{transform:translateY(-6px);box-shadow:0 24px 60px rgba(0,0,0,.4),var(--glow-indigo)}
+.proj-emoji{font-size:36px}
+.proj-name{font-family:var(--font-head);font-size:18px;font-weight:700}
+.proj-desc{font-size:14px;color:var(--muted);line-height:1.7;flex:1}
+.proj-tags{display:flex;flex-wrap:wrap;gap:6px}
+.proj-tag{
+  padding:3px 10px;border-radius:999px;font-size:11px;font-weight:600;
+  background:rgba(0,229,255,.08);border:1px solid rgba(0,229,255,.2);color:var(--cyan);
+}
+
+/* ── Education & Languages ── */
+#education{background:var(--bg)}
+.edu-lang-grid{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:60px}
+.edu-card{
+  padding:28px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  transition:transform .3s,box-shadow .3s;
+}
+.edu-card:hover{transform:translateY(-4px);box-shadow:var(--glow-indigo)}
+.edu-degree{font-family:var(--font-head);font-size:17px;font-weight:700;line-height:1.3;margin-bottom:8px}
+.edu-inst{font-size:14px;color:var(--cyan);margin-bottom:4px}
+.edu-dates{font-size:13px;color:var(--muted)}
+.lang-section{display:flex;flex-direction:column;gap:16px}
+.lang-card{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:16px 20px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+}
+.lang-name{font-size:15px;font-weight:600}
+.lang-badge{
+  padding:4px 14px;border-radius:999px;font-size:12px;font-weight:700;
+  animation:badge-pulse 2.5s ease infinite;
+}
+@keyframes badge-pulse{0%,100%{opacity:1}50%{opacity:.7}}
+.badge-native{background:rgba(255,190,0,.15);border:1px solid rgba(255,190,0,.4);color:var(--amber)}
+.badge-b2{background:rgba(240,0,110,.15);border:1px solid rgba(240,0,110,.4);color:var(--pink)}
+.badge-b1{background:rgba(0,229,255,.12);border:1px solid rgba(0,229,255,.3);color:var(--cyan)}
+
+/* ── Contact ── */
+#contact{background:var(--bg2)}
+.contact-grid{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:60px;align-items:center}
+.contact-cards{display:flex;flex-direction:column;gap:16px}
+.contact-card{
+  display:flex;align-items:center;gap:16px;padding:20px 24px;
+  background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);
+  transition:transform .3s,box-shadow .3s;text-decoration:none;color:var(--text);
+}
+.contact-card:hover{transform:translateX(8px);box-shadow:var(--glow-pink)}
+.contact-icon{
+  width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  font-size:20px;flex-shrink:0;
+}
+.ci-email{background:rgba(240,0,110,.15)}
+.ci-phone{background:rgba(255,190,0,.15)}
+.ci-loc{background:rgba(0,229,255,.12)}
+.ci-avail{background:rgba(108,92,231,.15)}
+.contact-card-text{display:flex;flex-direction:column;gap:2px}
+.contact-card-label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.contact-card-val{font-size:14px;font-weight:600}
+.contact-right{display:flex;justify-content:center;align-items:center;position:relative}
+.ripple-avatar{
+  width:120px;height:120px;border-radius:50%;
+  background:linear-gradient(135deg,var(--pink),var(--indigo-light));
+  display:flex;align-items:center;justify-content:center;
+  font-family:var(--font-head);font-size:40px;font-weight:800;color:#fff;
+  position:relative;z-index:2;box-shadow:var(--glow-pink);
+}
+.ripple{
+  position:absolute;border-radius:50%;border:1px solid rgba(240,0,110,.4);
+  animation:ripple-out 2.5s ease-out infinite;
+}
+.r1{width:160px;height:160px;animation-delay:0s}
+.r2{width:210px;height:210px;animation-delay:.7s}
+.r3{width:260px;height:260px;animation-delay:1.4s}
+@keyframes ripple-out{0%{transform:scale(.9);opacity:.7}100%{transform:scale(1.1);opacity:0}}
+
+/* ── Footer ── */
+footer{
+  position:relative;z-index:1;text-align:center;padding:32px;
+  border-top:1px solid var(--border);font-size:13px;color:var(--muted);
+}
+
+/* ── Responsive ── */
+@media(max-width:900px){
+  #hero{grid-template-columns:1fr;text-align:center;padding-top:100px}
+  .hero-cta{justify-content:center}
+  .hero-desc{margin:0 auto}
+  .skills-grid{grid-template-columns:1fr}
+  .projects-grid{grid-template-columns:1fr}
+  .edu-lang-grid{grid-template-columns:1fr}
+  .contact-grid{grid-template-columns:1fr}
+  .contact-right{display:none}
+  .nav-links{display:none;flex-direction:column;position:fixed;top:72px;left:0;right:0;background:rgba(7,7,15,.97);padding:24px;gap:20px;backdrop-filter:blur(20px)}
+  .nav-links.open{display:flex}
+  .nav-hamburger{display:flex}
+  .hero-right{margin-top:20px}
+}
+@media(max-width:600px){
+  section{padding:80px 20px}
+  .projects-grid{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+
+<!-- Loading Screen -->
+<div id="loader">
+  <div class="loader-initials">HR</div>
+  <div class="loader-bar-wrap"><div class="loader-bar"></div></div>
+  <div class="loader-text">Initializing Portfolio…</div>
+</div>
+
+<!-- Custom Cursor -->
+<div id="cursor-dot"></div>
+<div id="cursor-ring"></div>
+
+<!-- Particle Canvas -->
+<canvas id="particle-canvas"></canvas>
+
+<!-- Navbar -->
+<nav id="navbar">
+  <a class="nav-logo" href="#hero">Houria Rafaa</a>
+  <ul class="nav-links" id="navLinks">
+    <li><a href="#skills">Skills</a></li>
+    <li><a href="#experience">Experience</a></li>
+    <li><a href="#projects">Projects</a></li>
+    <li><a href="#education">Education</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+  <div class="nav-hamburger" id="hamburger" onclick="toggleNav()">
+    <span></span><span></span><span></span>
+  </div>
+</nav>
+
+<!-- Hero -->
+<section id="hero">
+  <div class="hero-left">
+    <div class="availability-tag">
+      <span class="availability-dot"></span>
+      Available for new opportunities
+    </div>
+    <h1 class="hero-name">Houria<br>Rafaa</h1>
+    <p class="hero-title">Senior Odoo Developer · ERP Architect</p>
+    <p class="hero-desc">4+ years crafting scalable ERP solutions, migrating legacy systems, and integrating Odoo across global enterprises — from Algiers to Dubai to Riyadh.</p>
+    <div class="hero-cta">
+      <a href="#contact" class="btn-primary">Get In Touch</a>
+      <a href="#experience" class="btn-outline">View Experience</a>
+    </div>
+  </div>
+  <div class="hero-right">
+    <div class="card-orb"></div>
+    <div class="card-ring"></div>
+    <div class="hero-card">
+      <div class="card-avatar">HR</div>
+      <div>
+        <div class="card-name">Houria Rafaa</div>
+        <div class="card-role">Odoo Developer · ERP Engineer</div>
+      </div>
+      <div class="card-stats">
+        <div class="stat-row"><span class="stat-label">Experience</span><span class="stat-value">4+ Years</span></div>
+        <div class="stat-row"><span class="stat-label">Odoo Versions</span><span class="stat-value">v12 → v18</span></div>
+        <div class="stat-row"><span class="stat-label">Countries</span><span class="stat-value">3+</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Marquee -->
+<div class="marquee-section">
+  <div class="marquee-track" id="marqueeTrack">
+    <div class="marquee-item"><span>🏢</span>Stoneslane · Dubai</div>
+    <div class="marquee-item"><span>🏢</span>Nopetchs · Riyadh</div>
+    <div class="marquee-item"><span>🏢</span>Yassir · Algiers</div>
+    <div class="marquee-item"><span>🏢</span>Chiali Groupe · Sidi Bel Abbès</div>
+    <div class="marquee-item"><span>🏢</span>Chiali Trading · Sidi Bel Abbès</div>
+    <div class="marquee-item"><span>⚙️</span>Odoo v12 → v18</div>
+    <div class="marquee-item"><span>🔗</span>Firebase · Muqeem · Foodics · Salla · ZID</div>
+    <div class="marquee-item"><span>🐍</span>Python · PostgreSQL · OWL · XML</div>
+    <!-- Duplicate for seamless loop -->
+    <div class="marquee-item"><span>🏢</span>Stoneslane · Dubai</div>
+    <div class="marquee-item"><span>🏢</span>Nopetchs · Riyadh</div>
+    <div class="marquee-item"><span>🏢</span>Yassir · Algiers</div>
+    <div class="marquee-item"><span>🏢</span>Chiali Groupe · Sidi Bel Abbès</div>
+    <div class="marquee-item"><span>🏢</span>Chiali Trading · Sidi Bel Abbès</div>
+    <div class="marquee-item"><span>⚙️</span>Odoo v12 → v18</div>
+    <div class="marquee-item"><span>🔗</span>Firebase · Muqeem · Foodics · Salla · ZID</div>
+    <div class="marquee-item"><span>🐍</span>Python · PostgreSQL · OWL · XML</div>
+  </div>
+</div>
+
+<!-- Skills -->
+<section id="skills">
+  <div class="reveal">
+    <div class="section-label">Expertise</div>
+    <h2 class="section-title">Skills &amp; Technologies</h2>
+    <p class="section-sub">A full-stack ERP toolkit built across 4+ years of hands-on development and migration work.</p>
+  </div>
+  <div class="skills-grid">
+    <div class="skills-bars reveal-left" style="transition-delay:.1s">
+      <div class="skill-item">
+        <div class="skill-header"><span class="skill-name">Odoo ERP (v12–v18)</span><span class="skill-pct">95%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="95"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span class="skill-name">Python</span><span class="skill-pct">90%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="90"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span class="skill-name">PostgreSQL</span><span class="skill-pct">82%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="82"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span class="skill-name">OWL / JavaScript / XML</span><span class="skill-pct">80%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="80"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span class="skill-name">ERP Migration &amp; Integration</span><span class="skill-pct">92%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="92"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span class="skill-name">REST APIs / Firebase</span><span class="skill-pct">78%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="78"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span class="skill-name">Spring Boot / Angular</span><span class="skill-pct">72%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="72"></div></div>
+      </div>
+      <div class="skill-item">
+        <div class="skill-header"><span class="skill-name">Git / Docker</span><span class="skill-pct">80%</span></div>
+        <div class="skill-track"><div class="skill-fill" data-width="80"></div></div>
+      </div>
+    </div>
+    <div class="chip-cloud reveal-right" style="transition-delay:.2s">
+      <div class="tech-chip">Odoo 18</div>
+      <div class="tech-chip">Python</div>
+      <div class="tech-chip">PostgreSQL</div>
+      <div class="tech-chip">OWL</div>
+      <div class="tech-chip">XML</div>
+      <div class="tech-chip">JavaScript</div>
+      <div class="tech-chip">Firebase</div>
+      <div class="tech-chip">REST APIs</div>
+      <div class="tech-chip">Git</div>
+      <div class="tech-chip">Docker</div>
+      <div class="tech-chip">Spring Boot</div>
+      <div class="tech-chip">Angular 9</div>
+      <div class="tech-chip">Keycloak</div>
+      <div class="tech-chip">Flask</div>
+      <div class="tech-chip">MySQL</div>
+      <div class="tech-chip">Java</div>
+      <div class="tech-chip">ERP Migration</div>
+      <div class="tech-chip">Muqeem</div>
+      <div class="tech-chip">Foodics</div>
+      <div class="tech-chip">Salla</div>
+      <div class="tech-chip">ZID</div>
+      <div class="tech-chip">Sage ERP</div>
+    </div>
+  </div>
+</section>
+
+<!-- Experience -->
+<section id="experience">
+  <div class="reveal">
+    <div class="section-label">Career</div>
+    <h2 class="section-title">Work Experience</h2>
+    <p class="section-sub">From Algerian enterprises to Gulf-region scale-ups, delivering ERP excellence across borders.</p>
+  </div>
+  <div class="timeline">
+    <div class="job-card reveal" style="transition-delay:.05s">
+      <div class="job-head">
+        <div>
+          <div class="job-title">Odoo Developer</div>
+          <div class="job-company">Stoneslane</div>
+          <div class="job-location">📍 Dubai, United Arab Emirates</div>
+        </div>
+        <div class="job-dates">Nov 2025 – Current</div>
+      </div>
+      <div class="job-desc">
+        Integrated Odoo with a Firebase-powered mobile app (real-time order sync, offline handling). Migrated Odoo 17 → 18 including custom modules and data. Developed Field Marketing Core module covering agents, routes, outlets, and KPIs. Optimized APIs for large datasets and high concurrency, and implemented robust real-time sync architecture.
+      </div>
+      <div class="job-chips">
+        <span class="job-chip">Odoo 18</span><span class="job-chip">Firebase</span><span class="job-chip">Python</span><span class="job-chip">OWL</span><span class="job-chip">Migration 17→18</span><span class="job-chip">API Optimization</span>
+      </div>
+    </div>
+
+    <div class="job-card reveal" style="transition-delay:.1s">
+      <div class="job-head">
+        <div>
+          <div class="job-title">Odoo Developer</div>
+          <div class="job-company">Nopetchs</div>
+          <div class="job-location">📍 Riyadh, Saudi Arabia</div>
+        </div>
+        <div class="job-dates">Dec 2024 – Sep 2025</div>
+      </div>
+      <div class="job-desc">
+        Conducted technical analysis of business needs and developed new features accordingly. Upgraded modules from V16→V18 and V17→V18. Integrated Odoo with external systems including Muqeem, Foodics, Salla, and ZID.
+      </div>
+      <div class="job-chips">
+        <span class="job-chip">Odoo 18</span><span class="job-chip">Muqeem</span><span class="job-chip">Foodics</span><span class="job-chip">Salla</span><span class="job-chip">ZID</span><span class="job-chip">Migration</span>
+      </div>
+    </div>
+
+    <div class="job-card reveal" style="transition-delay:.15s">
+      <div class="job-head">
+        <div>
+          <div class="job-title">Odoo Developer</div>
+          <div class="job-company">Yassir</div>
+          <div class="job-location">📍 Algiers, Algeria</div>
+        </div>
+        <div class="job-dates">Sep 2024 – Dec 2024</div>
+      </div>
+      <div class="job-desc">
+        Performed technical analysis across multiple needs. Participated in B2B and B2C Odoo projects. Authored code conventions and guidelines for Odoo development standards. Upgraded modules from V16 to V17.
+      </div>
+      <div class="job-chips">
+        <span class="job-chip">Odoo 16/17</span><span class="job-chip">B2B/B2C</span><span class="job-chip">Code Guidelines</span><span class="job-chip">PostgreSQL</span>
+      </div>
+    </div>
+
+    <div class="job-card reveal" style="transition-delay:.2s">
+      <div class="job-head">
+        <div>
+          <div class="job-title">Odoo Developer</div>
+          <div class="job-company">Chiali Groupe</div>
+          <div class="job-location">📍 Sidi Bel Abbès, Algeria</div>
+        </div>
+        <div class="job-dates">Aug 2021 – Aug 2024</div>
+      </div>
+      <div class="job-desc">
+        Led development of a new ERP system in Odoo to replace legacy Sage V11. Developed project management, accounting, asset, and HR modules. Migrated modules from Odoo v12 → v14 → v15.
+      </div>
+      <div class="job-chips">
+        <span class="job-chip">Odoo v12–v15</span><span class="job-chip">Sage ERP</span><span class="job-chip">HR Module</span><span class="job-chip">Accounting</span><span class="job-chip">Project Mgmt</span>
+      </div>
+    </div>
+
+    <div class="job-card reveal" style="transition-delay:.25s">
+      <div class="job-head">
+        <div>
+          <div class="job-title">IT Solutions Developer</div>
+          <div class="job-company">Chiali Trading</div>
+          <div class="job-location">📍 Sidi Bel Abbès, Algeria</div>
+        </div>
+        <div class="job-dates">Oct 2020 – Jul 2021</div>
+      </div>
+      <div class="job-desc">
+        Developed a web application for IT ticket management and a claims management system. Supervised ESI-SBA interns as part of the Groupe Chiali academic partnership.
+      </div>
+      <div class="job-chips">
+        <span class="job-chip">Spring Boot</span><span class="job-chip">Angular 9</span><span class="job-chip">Keycloak</span><span class="job-chip">Docker</span><span class="job-chip">Flask</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Projects -->
+<section id="projects">
+  <div class="reveal">
+    <div class="section-label">Portfolio</div>
+    <h2 class="section-title">Notable Projects</h2>
+    <p class="section-sub">Key deliverables and systems built across my professional journey.</p>
+  </div>
+  <div class="projects-grid">
+    <div class="proj-card reveal" style="transition-delay:.05s">
+      <div class="proj-emoji">📱</div>
+      <div class="proj-name">Firebase–Odoo Mobile Integration</div>
+      <div class="proj-desc">Real-time order synchronization between a Firebase-powered mobile app and Odoo 18, with offline handling and robust sync architecture for high concurrency.</div>
+      <div class="proj-tags"><span class="proj-tag">Odoo 18</span><span class="proj-tag">Firebase</span><span class="proj-tag">Python</span><span class="proj-tag">REST API</span></div>
+    </div>
+    <div class="proj-card reveal" style="transition-delay:.1s">
+      <div class="proj-emoji">🗺️</div>
+      <div class="proj-name">Field Marketing Core Module</div>
+      <div class="proj-desc">Custom Odoo module managing field agents, territory routes, outlet tracking, and KPI dashboards for a field marketing operations team in Dubai.</div>
+      <div class="proj-tags"><span class="proj-tag">Odoo 18</span><span class="proj-tag">OWL</span><span class="proj-tag">Python</span><span class="proj-tag">XML</span></div>
+    </div>
+    <div class="proj-card reveal" style="transition-delay:.15s">
+      <div class="proj-emoji">🔗</div>
+      <div class="proj-name">Multi-Platform Odoo Integration (SA)</div>
+      <div class="proj-desc">Integrated Odoo with Muqeem (labor tracking), Foodics (POS), Salla and ZID (e-commerce platforms) for a Saudi tech company serving multiple industries.</div>
+      <div class="proj-tags"><span class="proj-tag">Muqeem</span><span class="proj-tag">Foodics</span><span class="proj-tag">Salla</span><span class="proj-tag">ZID</span></div>
+    </div>
+    <div class="proj-card reveal" style="transition-delay:.2s">
+      <div class="proj-emoji">🏭</div>
+      <div class="proj-name">Sage → Odoo ERP Migration</div>
+      <div class="proj-desc">Full migration of legacy Sage V11 ERP to Odoo, covering project management, accounting, fixed assets, and HR modules across 3 Odoo version upgrades (v12–v15).</div>
+      <div class="proj-tags"><span class="proj-tag">Sage V11</span><span class="proj-tag">Odoo v12–v15</span><span class="proj-tag">PostgreSQL</span></div>
+    </div>
+    <div class="proj-card reveal" style="transition-delay:.25s">
+      <div class="proj-emoji">🎫</div>
+      <div class="proj-name">IT Ticket Management System</div>
+      <div class="proj-desc">Full-stack web application for internal IT ticket tracking and claims management with role-based access via Keycloak, containerized with Docker.</div>
+      <div class="proj-tags"><span class="proj-tag">Spring Boot</span><span class="proj-tag">Angular 9</span><span class="proj-tag">Keycloak</span><span class="proj-tag">Docker</span></div>
+    </div>
+    <div class="proj-card reveal" style="transition-delay:.3s">
+      <div class="proj-emoji">📋</div>
+      <div class="proj-name">Odoo Code Convention Guide</div>
+      <div class="proj-desc">Authored comprehensive Odoo development conventions and coding guidelines at Yassir to standardize practices across the engineering team for B2B and B2C projects.</div>
+      <div class="proj-tags"><span class="proj-tag">Odoo</span><span class="proj-tag">Documentation</span><span class="proj-tag">Python</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- Education & Languages -->
+<section id="education">
+  <div class="reveal">
+    <div class="section-label">Background</div>
+    <h2 class="section-title">Education &amp; Languages</h2>
+  </div>
+  <div class="edu-lang-grid">
+    <div style="display:flex;flex-direction:column;gap:20px">
+      <div class="edu-card reveal-left" style="transition-delay:.05s">
+        <div class="edu-degree">State Engineering Diploma &amp; Master's in Information Systems &amp; Web</div>
+        <div class="edu-inst">Higher School of Computer Science — Sidi Bel-Abbes (ESI-SBA)</div>
+        <div class="edu-dates">September 2014 – September 2020</div>
+      </div>
+      <div class="edu-card reveal-left" style="transition-delay:.1s">
+        <div class="edu-degree">AAF Summer University — Cybersecurity, AI, Cloud &amp; Big Data</div>
+        <div class="edu-inst">Algerian American Foundation (AAF)</div>
+        <div class="edu-dates">July 2020 – August 2020</div>
+      </div>
+    </div>
+    <div class="lang-section reveal-right" style="transition-delay:.05s">
+      <div class="lang-card">
+        <span class="lang-name">Arabic</span>
+        <span class="lang-badge badge-native">Native</span>
+      </div>
+      <div class="lang-card">
+        <span class="lang-name">French</span>
+        <span class="lang-badge badge-b2">B2 — Upper Intermediate</span>
+      </div>
+      <div class="lang-card">
+        <span class="lang-name">English</span>
+        <span class="lang-badge badge-b1">B1/B2 — Intermediate</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Contact -->
+<section id="contact">
+  <div class="reveal">
+    <div class="section-label">Let's Connect</div>
+    <h2 class="section-title">Get In Touch</h2>
+    <p class="section-sub">Open to new Odoo projects, consulting, and senior engineering roles globally.</p>
+  </div>
+  <div class="contact-grid">
+    <div class="contact-cards">
+      <a href="mailto:rafaa.houria@gmail.com" class="contact-card reveal-left" style="transition-delay:.05s">
+        <div class="contact-icon ci-email">📧</div>
+        <div class="contact-card-text">
+          <span class="contact-card-label">Email</span>
+          <span class="contact-card-val">rafaa.houria@gmail.com</span>
+        </div>
+      </a>
+      <a href="tel:+213673297555" class="contact-card reveal-left" style="transition-delay:.1s">
+        <div class="contact-icon ci-phone">📞</div>
+        <div class="contact-card-text">
+          <span class="contact-card-label">Phone</span>
+          <span class="contact-card-val">(+213) 673 297 555</span>
+        </div>
+      </a>
+      <div class="contact-card reveal-left" style="transition-delay:.15s">
+        <div class="contact-icon ci-loc">📍</div>
+        <div class="contact-card-text">
+          <span class="contact-card-label">Location</span>
+          <span class="contact-card-val">Algiers, Algeria</span>
+        </div>
+      </div>
+      <div class="contact-card reveal-left" style="transition-delay:.2s">
+        <div class="contact-icon ci-avail">✅</div>
+        <div class="contact-card-text">
+          <span class="contact-card-label">Availability</span>
+          <span class="contact-card-val">Open to opportunities</span>
+        </div>
+      </div>
+      <a href="https://www.linkedin.com/in/houria-rafaa/" target="_blank" class="contact-card reveal-left" style="transition-delay:.25s">
+        <div class="contact-icon" style="background:rgba(0,119,181,.15)">💼</div>
+        <div class="contact-card-text">
+          <span class="contact-card-label">LinkedIn</span>
+          <span class="contact-card-val">linkedin.com/in/houria-rafaa</span>
+        </div>
+      </a>
+      <a href="https://github.com/HouriaRafaa" target="_blank" class="contact-card reveal-left" style="transition-delay:.3s">
+        <div class="contact-icon" style="background:rgba(255,255,255,.08)">🐙</div>
+        <div class="contact-card-text">
+          <span class="contact-card-label">GitHub</span>
+          <span class="contact-card-val">github.com/HouriaRafaa</span>
+        </div>
+      </a>
+    </div>
+    <div class="contact-right reveal-right">
+      <div class="ripple r1"></div>
+      <div class="ripple r2"></div>
+      <div class="ripple r3"></div>
+      <div class="ripple-avatar">HR</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <p>Built with ❤️ · Houria Rafaa © 2025 · Odoo Developer · Algiers, Algeria</p>
+</footer>
+
+<script>
+/* ── Loader ── */
+window.addEventListener('load',()=>{
+  setTimeout(()=>{
+    document.getElementById('loader').classList.add('hide');
+  },2200);
+});
+
+/* ── Custom Cursor ── */
+const dot=document.getElementById('cursor-dot');
+const ring=document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;dot.style.left=mx+'px';dot.style.top=my+'px'});
+(function animRing(){rx+=(mx-rx)*.12;ry+=(my-ry)*.12;ring.style.left=rx+'px';ring.style.top=ry+'px';requestAnimationFrame(animRing)})();
+document.querySelectorAll('a,button,.proj-card,.job-card,.contact-card,.tech-chip').forEach(el=>{
+  el.addEventListener('mouseenter',()=>{ring.style.width='56px';ring.style.height='56px';ring.style.borderColor='var(--cyan)'});
+  el.addEventListener('mouseleave',()=>{ring.style.width='36px';ring.style.height='36px';ring.style.borderColor='rgba(240,0,110,.7)'});
+});
+
+/* ── Particle Canvas ── */
+const canvas=document.getElementById('particle-canvas');
+const ctx=canvas.getContext('2d');
+let W,H,particles=[];
+const COLORS=['#6c5ce7','#f0006e','#00e5ff','#ffbe00'];
+function resize(){W=canvas.width=window.innerWidth;H=canvas.height=window.innerHeight}
+window.addEventListener('resize',()=>{resize();initParticles()});
+resize();
+
+function Particle(){
+  this.x=Math.random()*W;this.y=Math.random()*H;
+  this.vx=(Math.random()-.5)*.5;this.vy=(Math.random()-.5)*.5;
+  this.r=Math.random()*2+1;
+  this.color=COLORS[Math.floor(Math.random()*COLORS.length)];
+}
+function initParticles(){
+  const count=Math.floor((W*H)/14000);
+  particles=Array.from({length:count},()=>new Particle());
+}
+initParticles();
+
+function drawParticles(){
+  ctx.clearRect(0,0,W,H);
+  for(let i=0;i<particles.length;i++){
+    const p=particles[i];
+    p.x+=p.vx;p.y+=p.vy;
+    if(p.x<0||p.x>W)p.vx*=-1;
+    if(p.y<0||p.y>H)p.vy*=-1;
+    ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle=p.color;ctx.globalAlpha=.7;ctx.fill();
+    for(let j=i+1;j<particles.length;j++){
+      const q=particles[j];
+      const dx=p.x-q.x,dy=p.y-q.y,dist=Math.sqrt(dx*dx+dy*dy);
+      if(dist<120){
+        ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);
+        ctx.strokeStyle=p.color;ctx.globalAlpha=(1-dist/120)*.25;
+        ctx.lineWidth=.8;ctx.stroke();
+      }
+    }
+  }
+  ctx.globalAlpha=1;
+  requestAnimationFrame(drawParticles);
+}
+drawParticles();
+
+/* ── Intersection Observer (Reveal + Skill Bars) ── */
+const revealObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{if(e.isIntersecting)e.target.classList.add('visible')});
+},{threshold:.15});
+document.querySelectorAll('.reveal,.reveal-left,.reveal-right').forEach(el=>revealObs.observe(el));
+
+const skillObs=new IntersectionObserver(entries=>{
+  entries.forEach(e=>{
+    if(e.isIntersecting){
+      const fill=e.target;
+      fill.style.width=fill.dataset.width+'%';
+      setTimeout(()=>fill.classList.add('shimmer'),1200);
+      skillObs.unobserve(fill);
+    }
+  });
+},{threshold:.3});
+document.querySelectorAll('.skill-fill').forEach(el=>skillObs.observe(el));
+
+/* ── Mobile Nav ── */
+function toggleNav(){
+  document.getElementById('navLinks').classList.toggle('open');
+}
+document.querySelectorAll('.nav-links a').forEach(a=>a.addEventListener('click',()=>{
+  document.getElementById('navLinks').classList.remove('open');
+}));
+</script>
+</body>
+</html>
